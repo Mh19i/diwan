@@ -1,5 +1,5 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ديوان الجاهلية</title>
-<meta name="claude:search" content="مسابقة تفاعلية في الشعر العربي الجاهلي مع ديوان قابل للبحث. يجيب اللاعب عن أسئلة إكمال البيت واسم الشاعر، وحده أو ضد منافس.">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ديوان الشعر</title>
+<meta name="claude:search" content="مسابقة تفاعلية في الشعر العربي مع ديوان قابل للبحث. يجيب اللاعب عن أسئلة إكمال البيت واسم الشاعر، وحده أو ضد منافس.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -16,10 +16,10 @@ button{cursor:pointer}button.p{background:var(--ac);color:var(--on);border-color
 .poem{background:var(--card);padding:.8rem;border-radius:8px;margin:.6rem 0}
 small{opacity:.75}
 </style></head><body><main>
-<h1>ديوان الجاهلية</h1><div id="stat"></div>
-<nav class="row"><button id="bs">العب وحدك</button><button id="br">خصم عشوائي</button><button id="bf">تحدَّ صديق</button><button id="bd">الديوان</button><button id="bq">قصص العرب</button><button id="bi">قصص إسلامية</button></nav>
+<h1>ديوان الشعر</h1><div id="stat"></div>
+<nav class="row"><button id="bs">العب وحدك</button><button id="br">خصم عشوائي</button><button id="bf">تحدَّ صديق</button><button id="bd">الديوان</button><button id="bq">قصص الشعر</button></nav>
 <div id="view"></div>
-<p><small>النصوص من مدونة Mana (NoorBayan)، برخصة CC BY 4.0، بعد تصفية العصر الجاهلي. قد تجد فيها أبياتًا مختلفًا في نسبتها.</small></p>
+<p><small>النصوص من مدونة Mana (NoorBayan)، برخصة CC BY 4.0. قد تجد فيها أبياتًا مختلفًا في نسبتها.</small></p>
 <p style="text-align:center"><a id="rights" style="color:var(--ac)" target="_blank" rel="noopener"></a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
@@ -35,11 +35,10 @@ const T=[
 ['أكمل البيت',b=>[[b.s,'…'],b.a,x=>x.a]],
 ['من قائل البيت؟',b=>[[b.s,b.a],D.n[b.p],x=>D.n[x.p]]],
 ['ما الكلمة الأخيرة في البيت؟',b=>blank(b,'a',-1)]];
-const FAMOUS=['عنترة','امرؤ القيس','زهير بن أبي','طرفة','النابغة الذبياني','حاتم الطائي','الأعشى','لبيد','عمرو بن كلثوم'];
-const EB=B.filter(b=>FAMOUS.some(f=>D.n[b.p].includes(f)));
+const EB=B;
 function blank(b,k,i){const w=words(b[k]),j=i<0?w.length-1:i,c=w[j];w[j]='ـــــ';const o={s:b.s,a:b.a};o[k]=w.join(' ');return[[o.s,o.a],c,x=>words(x[k]).at(i<0?-1:i)]}
 const total=B.reduce((n,b)=>n+8+!!b.n+!!b.v,0);
-$('#stat').textContent=`${total.toLocaleString('en')} سؤال من ${B.length.toLocaleString('en')} بيتًا في ${D.p.length} نصًا لـ${D.n.length} شاعرًا`;
+$('#stat').textContent=`${FAMOUS.length} من أشهر الأبيات، و${B.length.toLocaleString('en')} بيتًا في الديوان لـ${D.n.length} شاعرًا`;
 let seed=1;const rnd=n=>{seed=(seed*48271)%2147483647;return seed%n};
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 function fixed(h,t){return{t:t||h[0],l:[],a:h[1],o:mix(h.slice(1,4))}}
@@ -48,8 +47,18 @@ function make(){ for(;;){const [t,f]=T[rnd(T.length)],b=EB[rnd(EB.length)],r=f(b
 let room=null,match=null,off=[],me={},G=null,waiting=false;
 const view=()=>{$('#view').replaceChildren();return $('#view')};
 function leave(){clearInterval(tick);off.forEach(f=>f());off=[];if(match){match.leave();match=null}if(waiting&&room){room.presence({w:null});waiting=false}G=null}
-function start(s){seed=(s%2147483646)+1;const pick=(l,n,f)=>mix([...l]).slice(0,n).map(f||(x=>fixed(x)));
-G={q:mix([...pick(WHOM,4),...pick(STORIES,2,x=>fixed(x[2])),...pick(ISLAMIC,3),...pick(ISLAMIC_STORIES,1,x=>fixed(x[2])),...Array.from({length:5},make)]),i:0,score:0,right:0};share();show()}
+const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem('diwan-seen'))||[])}catch(e){return new Set()}};
+const mark=ids=>{try{localStorage.setItem('diwan-seen',JSON.stringify([...ids]))}catch(e){}};
+/* لا يعيد السؤال حتى تنتهي مجموعته؛ في التحدي لا نصفّي حتى تتطابق أسئلة اللاعبين */
+function pick(l,n,key,f){const s=match?new Set():seen();let free=l.filter(x=>!s.has(key(x)));
+ if(free.length<n){l.forEach(x=>s.delete(key(x)));if(!match)mark(s);free=l}
+ return mix([...free]).slice(0,n).map(x=>({...f(x),id:key(x)}))}
+const famous=x=>{const[p,s,a]=x;if(rnd(3))return{t:'من قائل هذه القصيدة؟',l:[s,a],a:p,o:others(p,()=>FAMOUS[rnd(FAMOUS.length)][0])};
+ return{t:'أكمل البيت',l:[s,'…'],a,o:others(a,()=>FAMOUS[rnd(FAMOUS.length)][2])}};
+function others(a,g){const o=new Set([a]);while(o.size<3)o.add(g());return mix([...o])}
+function auto(){const s=match?new Set():seen();let q;for(let i=0;i<50;i++){q=make();q.id=q.t+q.a+q.l.join();if(!s.has(q.id))break}return q}
+function start(s){seed=(s%2147483646)+1;
+G={q:mix([...pick(FAMOUS,7,x=>x[1],famous),...pick(WHOM,2,x=>x[0],x=>fixed(x)),...pick(STORIES,2,x=>x[0],x=>fixed(x[2])),...pick(NABATI,1,x=>x[0],x=>fixed(x)),...Array.from({length:3},auto)]),i:0,score:0,right:0};share();show()}
 const share=()=>match&&G&&match.presence({score:G.score,i:G.i});
 let tick=null;
 const board=()=>{try{const l=JSON.parse(localStorage.getItem('diwan-top'));return Array.isArray(l)?l:[]}catch(e){return[]}};
@@ -58,7 +67,7 @@ function show(){clearInterval(tick);const v=view(),sc=E('p');sc.id='opp';v.appen
  if(G.i>=15){const g=G,i=E('input'),s=E('button','سجّل في الترتيب','p'),r=E('div');i.placeholder='اسمك';i.maxLength=20;
   v.append(E('h2',`انتهت الجولة: ${g.right} من 15 صحيحة، و${g.score} نقطة`),i,s,r);ranking(r);
   s.onclick=()=>{const l=[...board(),{n:i.value.trim()||'لاعب',s:g.score}].sort((a,b)=>b.s-a.s).slice(0,10);try{localStorage.setItem('diwan-top',JSON.stringify(l))}catch(e){return r.replaceChildren(E('p','تعذر حفظ النتيجة في هذا المتصفح.'))}s.disabled=true;r.replaceChildren();ranking(r)};return}
- const q=G.q[G.i],g=G,clock=E('p');let done=false;v.append(E('small',`السؤال ${G.i+1} من 15، نقاطك ${G.score}`),clock,E('h2',q.t));
+ const q=G.q[G.i],g=G,clock=E('p');let done=false;if(!match){const s=seen();s.add(q.id);mark(s)}v.append(E('small',`السؤال ${G.i+1} من 15، نقاطك ${G.score}`),clock,E('h2',q.t));
  if(q.l.length){const d=E('div',null,'bayt');q.l.forEach(x=>d.append(E('span',x)));v.append(d)}
  const end=Date.now()+SECONDS*1000,left=()=>Math.max(0,Math.ceil((end-Date.now())/1000));
  const finish=(o,b)=>{if(done||g!==G)return;done=true;clearInterval(tick);bs.forEach((x,n)=>{x.disabled=true;if(q.o[n]===q.a)x.classList.add('ok')});
@@ -90,7 +99,7 @@ $('#bd').onclick=()=>{leave();const v=view(),i=E('input'),r=E('div');i.placehold
  const go=()=>{const q=norm(i.value.trim()),f=D.p.filter((_,k)=>idx[k].includes(q));r.replaceChildren(E('p',`${f.length} نتيجة${f.length>30?'، تظهر أول 30':''}`));
  f.slice(0,30).forEach(([p,l])=>{const d=E('details',null,'poem');d.append(E('summary',D.n[p]+': '+l[0]));for(let k=0;k<l.length;k+=2){const b=E('div',null,'bayt');b.append(E('span',l[k]),E('span',l[k+1]));d.append(b)}r.append(d)})};i.oninput=go;go()};
 const tales=l=>()=>{leave();const v=view();l.forEach(([t,x])=>{const d=E('details',null,'poem');d.append(E('summary',t),E('p',x));v.append(d)})};
-$('#bq').onclick=tales(STORIES);$('#bi').onclick=tales(ISLAMIC_STORIES);
+$('#bq').onclick=tales(STORIES);
 document.title=SITE_NAME;$('h1').textContent=SITE_NAME;$('#rights').textContent=RIGHTS;$('#rights').href=XLINK;
 start(Date.now());
 if(FIREBASE&&window.firebase){firebase.initializeApp(FIREBASE);const db=firebase.database(),id=Math.random().toString(36).slice(2,12);
