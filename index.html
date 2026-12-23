@@ -17,7 +17,7 @@ button{cursor:pointer}button.p{background:var(--ac);color:var(--on);border-color
 small{opacity:.75}
 </style></head><body><main>
 <h1>ديوان الجاهلية</h1><div id="stat"></div>
-<nav class="row"><button id="bs">العب وحدك</button><button id="br">خصم عشوائي</button><button id="bf">تحدَّ صديق</button><button id="bd">الديوان</button><button id="bq">قصص العرب</button></nav>
+<nav class="row"><button id="bs">العب وحدك</button><button id="br">خصم عشوائي</button><button id="bf">تحدَّ صديق</button><button id="bd">الديوان</button><button id="bq">قصص العرب</button><button id="bi">قصص إسلامية</button></nav>
 <div id="view"></div>
 <p><small>النصوص من مدونة Mana (NoorBayan)، برخصة CC BY 4.0، بعد تصفية العصر الجاهلي. قد تجد فيها أبياتًا مختلفًا في نسبتها.</small></p>
 <p style="text-align:center"><a id="rights" style="color:var(--ac)" target="_blank" rel="noopener"></a></p>
@@ -33,35 +33,39 @@ const B=[];D.p.forEach(([p,v])=>{for(let i=0;i+1<v.length;i+=2)B.push({p,s:v[i],
 const words=s=>s.split(' '),full=b=>b.s+' … '+b.a;
 const T=[
 ['أكمل البيت',b=>[[b.s,'…'],b.a,x=>x.a]],
-['ما صدر هذا البيت؟',b=>[['…',b.a],b.s,x=>x.s]],
 ['من قائل البيت؟',b=>[[b.s,b.a],D.n[b.p],x=>D.n[x.p]]],
-['ما الكلمة الأخيرة في العجز؟',b=>blank(b,'a',-1)],
-['ما الكلمة الأخيرة في الصدر؟',b=>blank(b,'s',-1)],
-['ما الكلمة الأولى في الصدر؟',b=>blank(b,'s',0)],
-['ما الكلمة الأولى في العجز؟',b=>blank(b,'a',0)],
-['ما الكلمة المحذوفة من وسط الصدر؟',b=>blank(b,'s',1)],
-['ما البيت التالي؟',b=>b.n&&[[b.s,b.a],b.n.join(' … '),full],1],
-['ما البيت السابق؟',b=>b.v&&[[b.s,b.a],b.v.join(' … '),full],1]];
+['ما الكلمة الأخيرة في البيت؟',b=>blank(b,'a',-1)]];
+const FAMOUS=['عنترة','امرؤ القيس','زهير بن أبي','طرفة','النابغة الذبياني','حاتم الطائي','الأعشى','لبيد','عمرو بن كلثوم'];
+const EB=B.filter(b=>FAMOUS.some(f=>D.n[b.p].includes(f)));
 function blank(b,k,i){const w=words(b[k]),j=i<0?w.length-1:i,c=w[j];w[j]='ـــــ';const o={s:b.s,a:b.a};o[k]=w.join(' ');return[[o.s,o.a],c,x=>words(x[k]).at(i<0?-1:i)]}
 const total=B.reduce((n,b)=>n+8+!!b.n+!!b.v,0);
 $('#stat').textContent=`${total.toLocaleString('en')} سؤال من ${B.length.toLocaleString('en')} بيتًا في ${D.p.length} نصًا لـ${D.n.length} شاعرًا`;
 let seed=1;const rnd=n=>{seed=(seed*48271)%2147483647;return seed%n};
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-function fixed(h,t){return{t:t||h[0],l:[],a:h[1],o:mix(h.slice(1))}}
-function make(){ for(;;){const [t,f]=T[rnd(T.length)],b=B[rnd(B.length)],r=f(b);if(!r||!r[1])continue;const[l,a,g]=r,o=new Set([a]);
- for(let i=0;o.size<4&&i<300;i++){const x=g(B[rnd(B.length)]);if(x)o.add(x)}return{t,l,a,o:mix([...o])}}}
+function fixed(h,t){return{t:t||h[0],l:[],a:h[1],o:mix(h.slice(1,4))}}
+function make(){ for(;;){const [t,f]=T[rnd(T.length)],b=EB[rnd(EB.length)],r=f(b);if(!r||!r[1])continue;const[l,a,g]=r,o=new Set([a]);
+ for(let i=0;o.size<3&&i<300;i++){const x=g(EB[rnd(EB.length)]);if(x)o.add(x)}return{t,l,a,o:mix([...o])}}}
 let room=null,match=null,off=[],me={},G=null,waiting=false;
 const view=()=>{$('#view').replaceChildren();return $('#view')};
-function leave(){off.forEach(f=>f());off=[];if(match){match.leave();match=null}if(waiting&&room){room.presence({w:null});waiting=false}G=null}
-function start(s){seed=(s%2147483646)+1;const w=mix([...WHOM]).slice(0,6).map(x=>fixed(x)),st=mix([...STORIES]).slice(0,3).map(x=>fixed(x[2]));
-G={q:mix([...w,...st,...Array.from({length:6},make)]),i:0,score:0};share();show()}
+function leave(){clearInterval(tick);off.forEach(f=>f());off=[];if(match){match.leave();match=null}if(waiting&&room){room.presence({w:null});waiting=false}G=null}
+function start(s){seed=(s%2147483646)+1;const pick=(l,n,f)=>mix([...l]).slice(0,n).map(f||(x=>fixed(x)));
+G={q:mix([...pick(WHOM,4),...pick(STORIES,2,x=>fixed(x[2])),...pick(ISLAMIC,3),...pick(ISLAMIC_STORIES,1,x=>fixed(x[2])),...Array.from({length:5},make)]),i:0,score:0,right:0};share();show()}
 const share=()=>match&&G&&match.presence({score:G.score,i:G.i});
-function show(){const v=view(),sc=E('p');sc.id='opp';v.append(sc);opp();
- if(G.i>=15){v.append(E('h2',`انتهت الجولة: ${G.score} من 15`));return}
- const q=G.q[G.i];v.append(E('small',`السؤال ${G.i+1} من 15`),E('h2',q.t));
+let tick=null;
+const board=()=>{try{const l=JSON.parse(localStorage.getItem('diwan-top'));return Array.isArray(l)?l:[]}catch(e){return[]}};
+function ranking(v){const l=board();if(!l.length)return;v.append(E('h3','الترتيب على هذا الجهاز'));const o=E('ol');l.forEach(r=>o.append(E('li',`${r.n}: ${r.s} نقطة`)));v.append(o)}
+function show(){clearInterval(tick);const v=view(),sc=E('p');sc.id='opp';v.append(sc);opp();
+ if(G.i>=15){const g=G,i=E('input'),s=E('button','سجّل في الترتيب','p'),r=E('div');i.placeholder='اسمك';i.maxLength=20;
+  v.append(E('h2',`انتهت الجولة: ${g.right} من 15 صحيحة، و${g.score} نقطة`),i,s,r);ranking(r);
+  s.onclick=()=>{const l=[...board(),{n:i.value.trim()||'لاعب',s:g.score}].sort((a,b)=>b.s-a.s).slice(0,10);try{localStorage.setItem('diwan-top',JSON.stringify(l))}catch(e){return r.replaceChildren(E('p','تعذر حفظ النتيجة في هذا المتصفح.'))}s.disabled=true;r.replaceChildren();ranking(r)};return}
+ const q=G.q[G.i],g=G,clock=E('p');let done=false;v.append(E('small',`السؤال ${G.i+1} من 15، نقاطك ${G.score}`),clock,E('h2',q.t));
  if(q.l.length){const d=E('div',null,'bayt');q.l.forEach(x=>d.append(E('span',x)));v.append(d)}
- const bs=q.o.map(o=>{const b=E('button',o,'opt');b.onclick=()=>{bs.forEach((x,n)=>{x.disabled=true;if(q.o[n]===q.a)x.classList.add('ok')});if(o===q.a)G.score++;else b.classList.add('no');
- const g=G,n=E('button','التالي','p');n.onclick=()=>{if(g!==G)return;G.i++;share();show()};v.append(n)};return b});v.append(...bs)}
+ const end=Date.now()+SECONDS*1000,left=()=>Math.max(0,Math.ceil((end-Date.now())/1000));
+ const finish=(o,b)=>{if(done||g!==G)return;done=true;clearInterval(tick);bs.forEach((x,n)=>{x.disabled=true;if(q.o[n]===q.a)x.classList.add('ok')});
+  if(o===q.a){g.right++;g.score+=10+left()}else if(b)b.classList.add('no');else clock.textContent='انتهى الوقت';
+  const n=E('button','التالي','p');n.onclick=()=>{if(g!==G)return;g.i++;share();show()};v.append(n)};
+ const bs=q.o.map(o=>{const b=E('button',o,'opt');b.onclick=()=>finish(o,b);return b});v.append(...bs);
+ const run=()=>{clock.textContent=`⏳ ${left()} ثانية`;if(!left())finish(null)};run();tick=setInterval(run,250)}
 function opp(){const el=$('#opp');if(!el||!match)return;const o=match.peers().find(p=>!p.sameTab);
  el.textContent=!o?'خصمك غير متصل':`خصمك: ${Number(o.presence.score)||0} نقطة، أجاب وانتقل عن ${Number(o.presence.i)||0} أسئلة`}
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%2147483000,7);
@@ -85,7 +89,8 @@ $('#bd').onclick=()=>{leave();const v=view(),i=E('input'),r=E('div');i.placehold
  idx=idx||D.p.map(([p,l])=>norm(D.n[p]+' '+l.join(' ')));
  const go=()=>{const q=norm(i.value.trim()),f=D.p.filter((_,k)=>idx[k].includes(q));r.replaceChildren(E('p',`${f.length} نتيجة${f.length>30?'، تظهر أول 30':''}`));
  f.slice(0,30).forEach(([p,l])=>{const d=E('details',null,'poem');d.append(E('summary',D.n[p]+': '+l[0]));for(let k=0;k<l.length;k+=2){const b=E('div',null,'bayt');b.append(E('span',l[k]),E('span',l[k+1]));d.append(b)}r.append(d)})};i.oninput=go;go()};
-$('#bq').onclick=()=>{leave();const v=view();STORIES.forEach(([t,x])=>{const d=E('details',null,'poem');d.append(E('summary',t),E('p',x));v.append(d)})};
+const tales=l=>()=>{leave();const v=view();l.forEach(([t,x])=>{const d=E('details',null,'poem');d.append(E('summary',t),E('p',x));v.append(d)})};
+$('#bq').onclick=tales(STORIES);$('#bi').onclick=tales(ISLAMIC_STORIES);
 document.title=SITE_NAME;$('h1').textContent=SITE_NAME;$('#rights').textContent=RIGHTS;$('#rights').href=XLINK;
 start(Date.now());
 if(FIREBASE&&window.firebase){firebase.initializeApp(FIREBASE);const db=firebase.database(),id=Math.random().toString(36).slice(2,12);
